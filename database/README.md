@@ -1,44 +1,39 @@
 # Goldsmithing database
 
-Database design files for the Goldsmithing React storefront.
+Canonical database for the Goldsmithing React jewelry storefront.
 
-## SQL files
+## Files
+- `erd-schema.sql`: **canonical MySQL 8 schema**. Includes users/roles, categories, products, images/specifications, addresses, carts/items, favorites, orders/items, payments, reviews, inventory movements, contact messages and blog posts.
+- `erd.svg`: visual ERD overview for the academic report.
+- `erd.mmd`: editable Mermaid ER diagram source.
+- `schema.sql`: legacy alternative schema with a separate `customers` model. Do **not** import it together with `erd-schema.sql`.
 
-- `erd-schema.sql`: the ERD-aligned schema matching the overall diagram created for this project. It includes users and roles, categories, products, product images, product specifications, addresses, carts, cart items, favorites, orders, order items, payments and reviews.
-- `schema.sql`: the earlier extended schema, which models customers separately and includes inventory movement tracking.
-
-**Important:** These are two alternative starting schemas. Do not import both into the same database because they define overlapping entities. For the ERD diagram version, use `erd-schema.sql`.
-
-## Import the ERD version
-
+## Import
 Use MySQL 8.0+:
 
 ```bash
 mysql -u YOUR_USER -p < database/erd-schema.sql
 ```
 
-The script creates and selects the `goldsmithing` database. Back up any existing database before importing into an environment that already contains data.
+The script creates and selects `goldsmithing`. Back up any existing database before importing.
 
-## Relationships
+## Main relationships
+- One category can contain many products and can have child categories.
+- One product has many images, specifications and inventory movements.
+- One user has many addresses, carts, orders and reviews.
+- One cart has many cart items; cart items connect carts to products.
+- One order has many order items and payment attempts.
+- Favorites connect users and products with a composite primary key.
+- Reviews connect users and products; one user can review a product once.
+- Contact messages optionally belong to a user; blog posts optionally record their author.
 
-- One category can contain multiple products; categories can also have a parent category.
-- One product can have multiple images and specifications.
-- One user can have multiple addresses, carts, orders and reviews.
-- One cart contains multiple cart items.
-- One order contains multiple order items and can have multiple payment attempts.
-- Favorites connect users and products; each user can favorite a product once.
-- A review belongs to one user and one product; a user can review a product once.
+## Design rules
+- Monetary columns use IRR (rial); convert to toman only in the presentation layer.
+- Store password hashes only, never plain-text passwords.
+- Order items keep product-name and unit-price snapshots for historical accuracy.
+- Validate prices, stock, discounts, totals and payment callbacks on the server.
+- Create orders and decrement inventory in a database transaction.
+- Never expose database credentials or payment secrets in the React bundle.
 
-## Implementation notes
-
-1. Monetary values are stored in **rial (IRR)**. Convert to toman only in the presentation layer.
-2. Store password hashes only, never plain-text passwords. Hash passwords in the backend using a suitable password-hashing algorithm.
-3. `order_items` stores a product-name snapshot and the unit price at purchase time so later product edits do not rewrite order history.
-4. Calculate and validate prices, discounts, shipping and order totals on the server, not in React.
-5. Create orders and order items in a database transaction. Update inventory atomically in the backend.
-6. Verify payment callbacks server-side before marking an order as paid.
-7. Keep database and payment-gateway credentials on the server; never expose them in the React bundle.
-
-## Current project status
-
-The current React application contains hard-coded sample products and categories. Its search, account, cart, checkout and payment controls are not yet connected to a backend or database. These SQL files define the database layer only; a backend API, authentication and authorization still need to be implemented before the storefront can persist customer and order data.
+## React connection status
+The current React UI still contains hard-coded sample product data and in-memory cart/auth state. The SQL schema is ready, but a Node/Express API, environment configuration, database instance and frontend API integration are required for persistent live operation. React must communicate with MySQL through that server API, never directly.
