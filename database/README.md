@@ -15,7 +15,7 @@ Use MySQL 8.0+:
 mysql -u YOUR_USER -p < database/erd-schema.sql
 ```
 
-The script creates and selects `goldsmithing`. Back up any existing database before importing.
+The script creates and selects `goldsmithing`. Back up any existing database before importing. Then optionally load the sample catalogue with `mysql -u YOUR_USER -p < database/seed.sql`.
 
 ## Main relationships
 - One category can contain many products and can have child categories.
