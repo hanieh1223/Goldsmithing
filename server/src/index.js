@@ -55,7 +55,7 @@ app.get("/api/products", asyncRoute(async (req, res) => {
   if (req.query.q) { conditions.push("p.name LIKE ?"); values.push(`%${req.query.q}%`); }
   const [rows] = await pool.query(
     `SELECT p.id, p.name AS title, p.slug, p.description, p.price_irr AS price,
-            p.discount_price_irr AS discountPrice, p.stock, c.name AS category,
+            ROUND(COALESCE(p.discount_price_irr, p.price_irr) / 10) AS price, p.stock, c.name AS category,
             (SELECT pi.image_url FROM product_images pi WHERE pi.product_id=p.id ORDER BY pi.is_main DESC, pi.sort_order LIMIT 1) AS image
      FROM products p LEFT JOIN categories c ON c.id=p.category_id
      WHERE ${conditions.join(" AND ")} ORDER BY p.created_at DESC`,
@@ -67,7 +67,7 @@ app.get("/api/products", asyncRoute(async (req, res) => {
 app.get("/api/products/:id", asyncRoute(async (req, res) => {
   const [rows] = await pool.query(
     `SELECT p.id, p.name AS title, p.slug, p.description, p.price_irr AS price,
-            p.discount_price_irr AS discountPrice, p.stock, c.name AS category
+            ROUND(COALESCE(p.discount_price_irr, p.price_irr) / 10) AS price, p.stock, c.name AS category
      FROM products p LEFT JOIN categories c ON c.id=p.category_id
      WHERE p.id=? AND p.is_active=1 LIMIT 1`, [req.params.id]
   );
@@ -141,9 +141,9 @@ app.post("/api/orders", auth(), asyncRoute(async (req, res) => {
       subtotal += unit * quantity;
       normalized.push({ ...p, quantity, unit });
     }
-    const [order] = await connection.execute(
+    const orderNumber = `RZ${Date.now()}`;\n    const [order] = await connection.execute(
       "INSERT INTO orders (user_id, order_number, status, subtotal_irr, shipping_cost_irr, discount_irr, total_amount_irr, shipping_address_id, shipping_address_snapshot) VALUES (?, ?, 'pending', ?, 0, 0, ?, ?, ?)",
-      [req.user.id, `RZ${Date.now()}`, subtotal, subtotal, addressId, JSON.stringify(addresses[0])]
+      [req.user.id, orderNumber, subtotal, subtotal, addressId, JSON.stringify(addresses[0])]
     );
     for (const p of normalized) {
       await connection.execute(
@@ -157,7 +157,7 @@ app.post("/api/orders", auth(), asyncRoute(async (req, res) => {
       );
     }
     await connection.commit();
-    res.status(201).json({ orderId: order.insertId, orderNumber: `RZ${Date.now()}`, totalIrr: subtotal });
+    res.status(201).json({ orderId: order.insertId, orderNumber, totalIrr: subtotal });
   } catch (error) {
     await connection.rollback();
     throw error;
