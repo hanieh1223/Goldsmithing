@@ -223,3 +223,62 @@ CREATE TABLE reviews (
     REFERENCES products(id) ON DELETE CASCADE,
   CONSTRAINT chk_reviews_rating CHECK (rating BETWEEN 1 AND 5)
 ) ENGINE=InnoDB;
+
+
+-- Operational tables added for the React storefront.
+-- Inventory ledger: keep a traceable history instead of changing stock silently.
+CREATE TABLE inventory_movements (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  product_id BIGINT UNSIGNED NOT NULL,
+  movement_type ENUM('opening','purchase','sale','return','adjustment') NOT NULL,
+  quantity_change INT NOT NULL,
+  reference_type VARCHAR(40) NULL,
+  reference_id BIGINT UNSIGNED NULL,
+  note VARCHAR(500) NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_inventory_product_date (product_id, created_at),
+  KEY idx_inventory_reference (reference_type, reference_id),
+  CONSTRAINT fk_inventory_product FOREIGN KEY (product_id)
+    REFERENCES products(id) ON DELETE RESTRICT,
+  CONSTRAINT chk_inventory_quantity CHECK (quantity_change <> 0)
+) ENGINE=InnoDB;
+
+-- Contact form submissions from the React contact page.
+CREATE TABLE contact_messages (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id BIGINT UNSIGNED NULL,
+  full_name VARCHAR(150) NOT NULL,
+  phone VARCHAR(20) NOT NULL,
+  email VARCHAR(190) NULL,
+  subject VARCHAR(180) NULL,
+  message TEXT NOT NULL,
+  status ENUM('new','in_progress','answered','closed') NOT NULL DEFAULT 'new',
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_contact_status_date (status, created_at),
+  KEY idx_contact_user (user_id),
+  CONSTRAINT fk_contact_user FOREIGN KEY (user_id)
+    REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
+
+-- Editorial content used by the blog section.
+CREATE TABLE blog_posts (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  author_id BIGINT UNSIGNED NULL,
+  title VARCHAR(220) NOT NULL,
+  slug VARCHAR(240) NOT NULL,
+  excerpt VARCHAR(500) NULL,
+  body LONGTEXT NOT NULL,
+  cover_image_url VARCHAR(500) NULL,
+  status ENUM('draft','published','archived') NOT NULL DEFAULT 'draft',
+  published_at DATETIME NULL,
+  created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_blog_posts_slug (slug),
+  KEY idx_blog_status_published (status, published_at),
+  CONSTRAINT fk_blog_author FOREIGN KEY (author_id)
+    REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB;
