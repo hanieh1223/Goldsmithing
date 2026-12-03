@@ -1,0 +1,130 @@
+erDiagram
+  USERS ||--o{ ADDRESSES : owns
+  USERS ||--o{ CARTS : has
+  CARTS ||--|{ CART_ITEMS : contains
+  PRODUCTS ||--o{ CART_ITEMS : selected
+  USERS ||--o{ ORDERS : places
+  ADDRESSES o|--o{ ORDERS : ships_to
+  ORDERS ||--|{ ORDER_ITEMS : contains
+  PRODUCTS o|--o{ ORDER_ITEMS : snapshot_of
+  ORDERS ||--o{ PAYMENTS : paid_by
+  USERS ||--o{ FAVORITES : saves
+  PRODUCTS ||--o{ FAVORITES : saved
+  CATEGORIES o|--o{ CATEGORIES : parent_of
+  CATEGORIES o|--o{ PRODUCTS : classifies
+  PRODUCTS ||--o{ PRODUCT_IMAGES : has
+  PRODUCTS ||--o{ PRODUCT_SPECS : describes
+  USERS ||--o{ REVIEWS : writes
+  PRODUCTS ||--o{ REVIEWS : receives
+  PRODUCTS ||--o{ INVENTORY_MOVEMENTS : tracks
+  USERS o|--o{ CONTACT_MESSAGES : sends
+  USERS o|--o{ BLOG_POSTS : authors
+
+  USERS {
+    bigint id PK
+    varchar full_name
+    varchar phone UK
+    varchar email UK
+    varchar password_hash
+    enum role
+  }
+  CATEGORIES {
+    bigint id PK
+    bigint parent_id FK
+    varchar name
+    varchar slug UK
+  }
+  PRODUCTS {
+    bigint id PK
+    bigint category_id FK
+    varchar name
+    varchar slug UK
+    bigint price_irr
+    bigint discount_price_irr
+    int stock
+  }
+  PRODUCT_IMAGES {
+    bigint id PK
+    bigint product_id FK
+    varchar image_url
+    boolean is_main
+  }
+  PRODUCT_SPECS {
+    bigint id PK
+    bigint product_id FK
+    varchar spec_key
+    varchar spec_value
+  }
+  ADDRESSES {
+    bigint id PK
+    bigint user_id FK
+    varchar province
+    varchar city
+    text address
+  }
+  CARTS {
+    bigint id PK
+    bigint user_id FK
+    enum status
+  }
+  CART_ITEMS {
+    bigint id PK
+    bigint cart_id FK
+    bigint product_id FK
+    int quantity
+  }
+  FAVORITES {
+    bigint user_id PK, FK
+    bigint product_id PK, FK
+  }
+  ORDERS {
+    bigint id PK
+    bigint user_id FK
+    bigint shipping_address_id FK
+    varchar order_number UK
+    enum status
+    bigint total_amount_irr
+  }
+  ORDER_ITEMS {
+    bigint id PK
+    bigint order_id FK
+    bigint product_id FK
+    varchar product_name_snapshot
+    bigint unit_price_irr
+    int quantity
+  }
+  PAYMENTS {
+    bigint id PK
+    bigint order_id FK
+    varchar payment_method
+    bigint amount_irr
+    enum status
+    varchar transaction_id
+  }
+  REVIEWS {
+    bigint id PK
+    bigint user_id FK
+    bigint product_id FK
+    tinyint rating
+  }
+  INVENTORY_MOVEMENTS {
+    bigint id PK
+    bigint product_id FK
+    enum movement_type
+    int quantity_change
+  }
+  CONTACT_MESSAGES {
+    bigint id PK
+    bigint user_id FK
+    varchar full_name
+    varchar phone
+    text message
+    enum status
+  }
+  BLOG_POSTS {
+    bigint id PK
+    bigint author_id FK
+    varchar title
+    varchar slug UK
+    enum status
+  }
