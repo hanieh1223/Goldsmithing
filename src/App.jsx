@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowRight, Search, ShoppingBag, Heart, Menu, X, Instagram, MapPin, Phone, Mail, ChevronDown, Plus, Minus, Trash2, UserRound, Gem, Truck, ShieldCheck, Sparkles } from "lucide-react";
-import { products, categories, money } from "./data/products";
+import { products as sampleProducts, categories, money } from "./data/products";
+import { api } from "./services/api";
 
 const aboutText = "جواهرات روژین مفتخریم که از سال ۱۳۸۸ در عرصه طراحی و تولید طلا و جواهر فعال بوده و به صورت پخش عمده بین بنکداران و مغازه‌داران تهران و شهرستان فعالیت داشتیم. در سال ۱۳۹۴ تصمیم گرفتیم با حذف واسطه و ارتباط مستقیم بین تولیدکننده و مصرف‌کننده، تولیدات خود را با قیمت مناسب به دست مصرف‌کننده برسانیم. در سال ۱۳۹۷ موفق به دریافت گواهینامه تأیید کیفیت ISO 9001 از کشور آلمان شدیم. با کسب جواز تولید سالیانه مصنوعات زینتی از طلا و با برند ثبت‌شده روژین آریا، تلاش می‌کنیم تنوع مدل، کیفیت بالا و قیمت مناسب را در کنار هم ارائه کنیم.";
 
@@ -35,7 +36,7 @@ function ProductCard({product,onAdd,onFavorite,favorites}) {
   </article>;
 }
 function SectionHeading({eyebrow,title,link,href="#shop"}) { return <div className="section-heading"><div><span className="eyebrow">{eyebrow}</span><h2>{title}</h2></div>{link && <a className="text-link" href={href}>{link}<ArrowLeft size={17}/></a>}</div>; }
-function Home({onAdd,onFavorite,favorites}) {
+function Home({onAdd,onFavorite,favorites,products}) {
  const [slide,setSlide]=useState(0);
  const slides=["/images/stilshow3.jpg","/images/stilsow1.jpg","/images/stilshow2.jpg"];
  useEffect(()=>{const id=setInterval(()=>setSlide(s=>(s+1)%slides.length),5500);return()=>clearInterval(id)},[]);
@@ -47,7 +48,7 @@ function Home({onAdd,onFavorite,favorites}) {
  <section className="blog-section page-container"><SectionHeading eyebrow="مجله روژین" title="اخبار و مقالات" link="مطالعه همه مطالب" href="#blog"/><div className="article-grid"><article><img src="/images/articles1.jpg" alt="راهنمای خرید جواهرات"/><span>راهنمای خرید</span><h3>۴ نکته که هنگام خرید جواهرات باید بدانید</h3><p>برای انتخاب جواهر مناسب، بهتر است پیش از خرید به چند نکته مهم توجه کنید.</p><a href="#blog">ادامه مطلب <ArrowLeft size={15}/></a></article><article><img src="/images/articles2.jpg" alt="دستبند دوستی"/><span>سبک زندگی</span><h3>دستبند دوستی برای دوستان دور و نزدیک</h3><p>زیورآلات گاهی حامل خاطره‌ها و معناهایی فراتر از زیبایی هستند.</p><a href="#blog">ادامه مطلب <ArrowLeft size={15}/></a></article></div></section>
  </>;
 }
-function Shop({onAdd,onFavorite,favorites}) {
+function Shop({onAdd,onFavorite,favorites,products}) {
  const [category,setCategory]=useState("همه"); const [query,setQuery]=useState("");
  const shown=useMemo(()=>products.filter(p=>(category==="همه"||p.category===category)&&p.title.includes(query)),[category,query]);
  return <main className="page-container inner-page"><div className="page-intro"><span className="eyebrow">مجموعه جواهرات</span><h1>فروشگاه روژین</h1><p>قطعه‌ای ظریف برای درخشش هر روز شما</p></div><div className="shop-toolbar"><div className="filters">{["همه","انگشتر","نیم ست","دستبند","حلقه","گوشواره"].map(c=><button className={category===c?"active":""} key={c} onClick={()=>setCategory(c)}>{c}</button>)}</div><label className="search-field"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="جست‌وجوی محصول..."/></label></div><p className="result-count">{shown.length} محصول</p><div className="product-grid">{shown.map(p=><ProductCard key={p.id} product={p} onAdd={onAdd} onFavorite={onFavorite} favorites={favorites}/>)}</div>{!shown.length&&<div className="empty-state">محصولی با این مشخصات پیدا نشد.</div>}</main>;
@@ -62,16 +63,16 @@ function Auth(){const [mode,setMode]=useState("login");const [done,setDone]=useS
 function Cart({items,setItems}){const total=items.reduce((sum,item)=>sum+item.price*item.quantity,0);return <main className="page-container inner-page"><div className="page-intro"><span className="eyebrow">خرید شما</span><h1>سبد خرید</h1></div>{!items.length?<div className="empty-state"><ShoppingBag size={34}/><h2>سبد خرید شما خالی است</h2><a className="gold-button" href="#shop">رفتن به فروشگاه</a></div>:<div className="cart-layout"><div className="cart-items">{items.map(item=><div className="cart-row" key={item.id}><img src={item.image} alt={item.title}/><div><h3>{item.title}</h3><strong>{money(item.price)}</strong><div className="quantity"><button onClick={()=>setItems(items.map(x=>x.id===item.id?{...x,quantity:Math.max(1,x.quantity-1)}:x))}><Minus size={14}/></button><span>{item.quantity}</span><button onClick={()=>setItems(items.map(x=>x.id===item.id?{...x,quantity:x.quantity+1}:x))}><Plus size={14}/></button></div></div><button className="remove-btn" onClick={()=>setItems(items.filter(x=>x.id!==item.id))}><Trash2/></button></div>)}</div><aside className="cart-summary"><h3>خلاصه سفارش</h3><p>جمع کل <strong>{money(total)}</strong></p><p className="muted-note">هزینه ارسال پس از هماهنگی مشخص می‌شود.</p><button className="gold-button" onClick={()=>alert("برای ثبت سفارش واقعی، اتصال بک‌اند و درگاه پرداخت لازم است.")}>ادامه و ثبت سفارش</button></aside></div>}</main>}
 function Blog(){return <main className="page-container inner-page"><div className="page-intro"><span className="eyebrow">مجله روژین</span><h1>اخبار و مقالات</h1><p>راهنمای انتخاب و نگهداری از جواهرات</p></div><div className="article-grid blog-list"><article><img src="/images/articles1.jpg" alt="راهنمای خرید جواهرات"/><span>راهنمای خرید</span><h3>۴ نکته که هنگام خرید جواهرات باید بدانید</h3><p>برای انتخاب جواهر مناسب، بهتر است پیش از خرید به چند نکته مهم توجه کنید.</p></article><article><img src="/images/articles2.jpg" alt="دستبند دوستی"/><span>سبک زندگی</span><h3>دستبند دوستی برای دوستان دور و نزدیک</h3><p>زیورآلات گاهی حامل خاطره‌ها و معناهایی فراتر از زیبایی هستند.</p></article></div></main>}
 export default function App(){
- const [route,setRoute]=useState(getRoute); const [cart,setCart]=useState([]); const [favorites,setFavorites]=useState([]);
- useEffect(()=>{const change=()=>setRoute(getRoute());window.addEventListener("hashchange",change);return()=>window.removeEventListener("hashchange",change)},[]);
+ const [route,setRoute]=useState(getRoute); const [cart,setCart]=useState([]); const [favorites,setFavorites]=useState([]);\n const [catalog,setCatalog]=useState(sampleProducts);
+ useEffect(()=>{const change=()=>setRoute(getRoute());window.addEventListener("hashchange",change);return()=>window.removeEventListener("hashchange",change)},[]);\n useEffect(()=>{api.products().then(rows=>{if(Array.isArray(rows)&&rows.length)setCatalog(rows.map(p=>({...p,image:p.image||"/images/mahsol.jpg",price:Number(p.price)})));}).catch(()=>{/* Keep local sample catalogue when the API is offline. */});},[]);
  const navigate=path=>{window.location.hash=path;setRoute(path)};
  const add=product=>setCart(old=>old.some(x=>x.id===product.id)?old.map(x=>x.id===product.id?{...x,quantity:x.quantity+1}:x):[...old,{...product,quantity:1}]);
  const favorite=id=>setFavorites(old=>old.includes(id)?old.filter(x=>x!==id):[...old,id]);
  const [page,parameter]=route.split("/");
  let content;
- if(page==="home")content=<Home onAdd={add} onFavorite={favorite} favorites={favorites}/>;
- else if(page==="shop")content=<Shop onAdd={add} onFavorite={favorite} favorites={favorites}/>;
- else if(page==="product")content=<ProductDetail id={parameter} onAdd={add}/>;
+ if(page==="home")content=<Home onAdd={add} onFavorite={favorite} favorites={favorites} products={catalog}/>;
+ else if(page==="shop")content=<Shop onAdd={add} onFavorite={favorite} favorites={favorites} products={catalog}/>;
+ else if(page==="product")content=<ProductDetail id={parameter} onAdd={add} products={catalog}/>;
  else if(page==="about")content=<About/>;
  else if(page==="contact")content=<Contact/>;
  else if(page==="login")content=<Auth/>;
