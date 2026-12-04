@@ -1,39 +1,46 @@
 # Goldsmithing database
 
-Canonical database for the Goldsmithing React jewelry storefront.
+Canonical database for the Goldsmithing React jewelry storefront and its current API.
 
-## Files
-- `erd-schema.sql`: **canonical MySQL 8 schema**. Includes users/roles, categories, products, images/specifications, addresses, carts/items, favorites, orders/items, payments, reviews, inventory movements, contact messages and blog posts.
-- `erd.svg`: visual ERD overview for the academic report.
-- `erd.mmd`: editable Mermaid ER diagram source.
-- `schema.sql`: legacy alternative schema with a separate `customers` model. Do **not** import it together with `erd-schema.sql`.
+## Canonical SQL
 
-## Import
-Use MySQL 8.0+:
+- `goldsmithing-final.sql`: **recommended final schema for a fresh WAMP/MySQL installation**. It creates 16 InnoDB tables, explicit primary/foreign keys, indexes, validation constraints, gold-specific product fields, order snapshots, payment attempts, inventory history, contact messages and blog posts.
+- `erd-schema.sql`: previous ERD-aligned schema retained for reference.
+- `schema.sql`: older alternative schema using a separate `customers` model. Do not import it together with the `users`-based schema.
+- `erd.svg` and `erd.mmd`: earlier ERD diagram assets; update the diagram from the final SQL before using it as the final academic ERD.
 
-```bash
-mysql -u YOUR_USER -p < database/erd-schema.sql
-```
+## Import in WAMP / phpMyAdmin
 
-The script creates and selects `goldsmithing`. Back up any existing database before importing. Then optionally load the sample catalogue with `mysql -u YOUR_USER -p < database/seed.sql`.
+1. Start Apache and MySQL in WampServer.
+2. Open phpMyAdmin.
+3. If a database named `goldsmithing` already contains important data, export a backup first.
+4. Open the Import tab and select `goldsmithing-final.sql`.
+5. Run the import. The script creates/selects the `goldsmithing` database.
+6. Confirm that 16 tables appear and that the tables use InnoDB.
+7. Open Designer to view the foreign-key relationships.
+
+The script targets MySQL 8.0.16+ (or a compatible recent MariaDB release with CHECK constraints and JSON support).
 
 ## Main relationships
-- One category can contain many products and can have child categories.
+
+- One category can contain many products and child categories.
 - One product has many images, specifications and inventory movements.
 - One user has many addresses, carts, orders and reviews.
 - One cart has many cart items; cart items connect carts to products.
 - One order has many order items and payment attempts.
 - Favorites connect users and products with a composite primary key.
-- Reviews connect users and products; one user can review a product once.
-- Contact messages optionally belong to a user; blog posts optionally record their author.
+- Contact messages and blog posts can optionally reference a user.
 
-## Design rules
-- Monetary columns use IRR (rial); convert to toman only in the presentation layer.
+## Jewelry-specific data design
+
+- Products include karat, weight in grams, gold price per gram, making fee, seller profit, tax and final price.
+- Order items keep product name, SKU, karat, weight and unit-price snapshots so later product edits do not rewrite order history.
+- All monetary values are stored in IRR (rial); convert to toman only in the presentation layer.
 - Store password hashes only, never plain-text passwords.
-- Order items keep product-name and unit-price snapshots for historical accuracy.
 - Validate prices, stock, discounts, totals and payment callbacks on the server.
 - Create orders and decrement inventory in a database transaction.
 - Never expose database credentials or payment secrets in the React bundle.
 
-## React connection status
-The current React UI still contains hard-coded sample product data and in-memory cart/auth state. The SQL schema is ready, but a Node/Express API, environment configuration, database instance and frontend API integration are required for persistent live operation. React must communicate with MySQL through that server API, never directly.
+## API compatibility
+
+The current `server/src/index.js` uses the `users`, `categories`, `products`, `addresses`, `orders`, `order_items`, `payments`, `inventory_movements` and `contact_messages` table/column names supplied by the final schema. React communicates with MySQL through the server API, never directly.
